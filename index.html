@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IronBond - Father & Son Workout Companion</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dad: '#6366f1', /* Indigo */
+                            son: '#f97316', /* Orange */
+                            dark: '#0f172a', /* Slate 900 */
+                            card: '#1e293b', /* Slate 800 */
+                            success: '#10b981', /* Emerald */
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Heartbeat animations for SVG visuals */
+        @keyframes lift {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        @keyframes row-pull {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-4px, -10px); }
+        }
+        @keyframes squat-depth {
+            0%, 100% { transform: translateY(0) scaleY(1); }
+            50% { transform: translateY(12px) scaleY(0.85); transform-origin: bottom; }
+        }
+        @keyframes hinge-bend {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(25deg); }
+        }
+        @keyframes plank-shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(0.5px, 0.5px); }
+            75% { transform: translate(-0.5px, -0.5px); }
+        }
+        .anim-lift { animation: lift 2.5s infinite ease-in-out; }
+        .anim-row { animation: row-pull 2.2s infinite ease-in-out; }
+        .anim-squat { animation: squat-depth 2.8s infinite ease-in-out; }
+        .anim-hinge { animation: hinge-bend 3s infinite ease-in-out; transform-origin: 30px 45px; }
+        .anim-plank { animation: plank-shake 0.5s infinite linear; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header / Navigation -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-orange-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-indigo-400 to-orange-400 bg-clip-text text-transparent">IRONBOND</h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <p class="text-[10px] text-slate-400 font-medium tracking-widest uppercase">Father & Son Training</p>
+                        <span class="w-1 h-1 rounded-full bg-slate-700"></span>
+                        <div id="header-sync-status" class="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> offline
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Selector Toggle -->
+            <div class="bg-slate-950 p-1 rounded-xl flex items-center gap-1 border border-slate-800">
+                <button id="btn-profile-dad" onclick="setProfile('dad')" class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-1.5 bg-brand-dad text-white shadow-md shadow-indigo-500/10">
+                    👨 Dad
+                </button>
+                <button id="btn-profile-son" onclick="setProfile('son')" class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-1.5 text-slate-400 hover:text-slate-200">
+                    👦 Daniel
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-4 md:py-6 space-y-6">
+
+        <!-- Banner Card detailing current goals and metrics -->
+        <div id="hero-banner" class="rounded-2xl p-6 bg-gradient-to-r from-indigo-950/40 to-slate-900 border border-indigo-500/20 relative overflow-hidden">
+            <div class="absolute right-0 bottom-0 opacity-10 pointer-events-none">
+                <svg class="w-64 h-64 text-indigo-400" fill="currentColor" viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43l-3-3l-1.43 1.43a6.83 6.83 0 0 0-.48-.48L18.5 10l-3-3l-1.43 1.43a6.83 6.83 0 0 0-.48-.48L15 6.5l-3-3L10.57 4.93A6.83 6.83 0 0 0 10 4.45L8.5 5.91l-3-3L4.07 4.34a6.83 6.83 0 0 0-.48-.48L2.16 5.29L1 6.43l3 3l1.43-1.43a6.83 6.83 0 0 0 .48.48L4.45 10l3 3l1.43-1.43a6.83 6.83 0 0 0 .48.48L10 13.5l3-3m5.14 7.07l1.43-1.43l-3-3l-1.43 1.43a6.83 6.83 0 0 0-.48-.48L16.09 15l-3-3l-1.43 1.43a6.83 6.83 0 0 0-.48-.48L11 11.5l-3-3l-1.43 1.43a6.83 6.83 0 0 0-.48-.48L4.66 9.09l-1.43 1.43a6.83 6.83 0 0 0-.48-.48L1.27 11.5l1.43-1.43z"/></svg>
+            </div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-2">
+                    <span id="badge-role" class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Dad's Dashboard</span>
+                    <h2 id="hero-title" class="text-2xl md:text-3xl font-extrabold tracking-tight">Protect the Back. Build the Upper Body.</h2>
+                    <p id="hero-subtitle" class="text-sm text-slate-400 max-w-xl">A science-backed 30-minute routine using Dumbbells & Kettlebells. Zero load on critical spinal joints, maximum efficiency on upper body hypertrophy.</p>
+                </div>
+                <!-- Dynamic Progress Rings / Stats -->
+                <div class="bg-slate-950/60 backdrop-blur rounded-xl p-4 border border-slate-800 min-w-[180px] flex flex-col justify-center items-center text-center">
+                    <div class="relative w-20 h-20 flex items-center justify-center">
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="40" cy="40" r="34" class="text-slate-800" stroke-width="6" stroke="currentColor" fill="transparent"/>
+                            <circle id="progress-circle" cx="40" cy="40" r="34" class="text-indigo-500 transition-all duration-500" stroke-width="6" stroke-dasharray="213.6" stroke-dashoffset="213.6" stroke-linecap="round" stroke="currentColor" fill="transparent"/>
+                        </svg>
+                        <span id="progress-text" class="absolute text-lg font-bold text-slate-100">0%</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 font-medium">Daily Workout Progress</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Device Syncing Panel -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <button onclick="toggleSyncPanel()" class="w-full flex items-center justify-between font-bold text-slate-200 hover:text-white transition-colors">
+                <span class="flex items-center gap-2">
+                    📡 <span id="sync-settings-title">Real-time Device Syncing</span>
+                </span>
+                <span id="sync-arrow-icon" class="text-slate-400 transition-transform duration-300">▼</span>
+            </button>
+            
+            <div id="sync-settings-content" class="mt-4 pt-4 border-t border-slate-800 space-y-4">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Sync your workout in real-time across your PC, phone, or tablet. Changes made on one screen will instantly appear on the other!
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Share Current Session -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-indigo-400">Current Sync Code</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="display-sync-code" class="font-mono text-lg font-bold tracking-wider text-slate-100 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">LOADING...</span>
+                            <button onclick="generateNewSyncCode()" class="text-xs font-semibold px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-lg border border-slate-800 transition-all">
+                                🔄 New Code
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">
+                            Type this code on your other device to connect them.
+                        </p>
+                    </div>
+                    
+                    <!-- Connect to Session -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-orange-400">Connect to Existing Session</span>
+                        <div class="flex items-center gap-2">
+                            <input id="input-sync-code" type="text" placeholder="e.g. BOND-4029" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-white font-mono text-sm placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-indigo-500 uppercase">
+                            <button onclick="connectSyncCode()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition-all shadow-md shadow-indigo-600/10">
+                                Connect
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">
+                            Enter the code shown on your other screen to pull your workout.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Setup Base Weights Input -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <button onclick="toggleWeightSettings()" class="w-full flex items-center justify-between font-bold text-slate-200 hover:text-white transition-colors">
+                <span class="flex items-center gap-2">
+                    ⚖️ <span id="weight-settings-title">Configure Dad's Weights</span>
+                </span>
+                <span id="arrow-icon" class="text-slate-400 transition-transform duration-300">▼</span>
+            </button>
+            
+            <div id="weight-settings-content" class="mt-4 pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Base Dumbbell Working Weight (Lbs per hand)</label>
+                    <div class="flex items-center gap-2">
+                        <input id="input-db-weight" type="number" value="25" min="2" max="150" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="text-slate-400 font-semibold px-2">lbs</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Base Kettlebell Working Weight (Lbs)</label>
+                    <div class="flex items-center gap-2">
+                        <input id="input-kb-weight" type="number" value="35" min="2" max="150" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="text-slate-400 font-semibold px-2">lbs</span>
+                    </div>
+                </div>
+                <div class="md:col-span-2 flex justify-end gap-2 mt-2">
+                    <button onclick="calculateSuggestedWeights()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+                        Update & Auto-Scale
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3-Day Select Tabs -->
+        <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg text-slate-300 flex items-center gap-2">
+                📅 <span>Select Training Day</span>
+            </h3>
+            <span class="text-xs text-slate-500 font-semibold uppercase tracking-widest bg-slate-950 px-2 py-1 rounded border border-slate-800">Summer Program</span>
+        </div>
+        
+        <div class="grid grid-cols-3 gap-2">
+            <button id="btn-day-1" onclick="selectDay(1)" class="py-3 px-2 rounded-xl border text-center font-bold text-sm md:text-base transition-all duration-300">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Session 1</span>
+                <span id="lbl-day-1">Push & Stability</span>
+            </button>
+            <button id="btn-day-2" onclick="selectDay(2)" class="py-3 px-2 rounded-xl border text-center font-bold text-sm md:text-base transition-all duration-300">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Session 2</span>
+                <span id="lbl-day-2">Pull & Spine Shield</span>
+            </button>
+            <button id="btn-day-3" onclick="selectDay(3)" class="py-3 px-2 rounded-xl border text-center font-bold text-sm md:text-base transition-all duration-300">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Session 3</span>
+                <span id="lbl-day-3">Hypertrophy & Hips</span>
+            </button>
+        </div>
+
+        <!-- Global Timer Tool for Holds/Intervals -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-yellow-500 animate-pulse">
+                    ⏱️
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm">Focus Hold Timer</h4>
+                    <p class="text-xs text-slate-400">Perfect for planks, carries, or timed hangs.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <div class="text-2xl font-mono font-bold text-slate-100 bg-slate-900 px-4 py-2 rounded-xl border border-slate-800 tracking-widest min-w-[90px] text-center" id="timer-display">
+                    00:30
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="setHoldDuration(30)" class="text-xs font-bold px-2 py-1.5 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700">30s</button>
+                    <button onclick="setHoldDuration(45)" class="text-xs font-bold px-2 py-1.5 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700">45s</button>
+                    <button id="btn-timer-toggle" onclick="toggleTimer()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-sm transition-all shadow-md shadow-emerald-600/10">
+                        Start
+                    </button>
+                    <button onclick="resetTimer()" class="p-1.5 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 text-sm">
+                        🔄
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workout Plan Cards -->
+        <div id="exercises-list" class="space-y-4">
+            <!-- Dynamic Exercises Rendered Here -->
+        </div>
+
+        <!-- Custom Notification Toast -->
+        <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-12 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border-2 border-indigo-500 text-white rounded-xl px-5 py-3 shadow-2xl flex items-center gap-3">
+            <span class="text-xl">🏆</span>
+            <div>
+                <p id="toast-title" class="font-bold text-sm">Task Complete!</p>
+                <p id="toast-msg" class="text-xs text-slate-400">Great set, keep pushing!</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Image Configurator Modal -->
+    <div id="image-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                    🖼️ Custom Exercise Visual
+                </h3>
+                <button onclick="closeImageModal()" class="text-slate-400 hover:text-slate-200 text-sm">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">
+                Paste the direct link to an image or animated GIF (e.g. from Imgur, Giphy, Wikipedia, etc.) to set custom visuals for this movement.
+            </p>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Exercise Targeted</label>
+                <p id="modal-exercise-name" class="text-sm font-bold text-indigo-400 bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">Exercise Name</p>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Direct Image/GIF URL</label>
+                <input id="modal-image-input" type="url" placeholder="https://example.com/my-exercise.gif" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-2">
+                <button onclick="clearCustomImage()" class="px-4 py-2 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 rounded-xl text-xs font-semibold transition-all">
+                    Reset to Default
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="closeImageModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition-all">
+                        Cancel
+                    </button>
+                    <button id="modal-save-btn" onclick="saveCustomImage()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all shadow-md shadow-indigo-600/15">
+                        Save Visual
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-950 py-6 px-4 mt-12">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+            <div>
+                <p class="text-xs text-slate-400">Designed to maximize athletic cohesion between dad and son.</p>
+                <p class="text-[10px] text-slate-500 mt-1">Always prioritize neutral spinal alignment. Never lift with a rounded spine.</p>
+            </div>
+            <div class="text-xs text-slate-400">
+                Current Session: <span id="footer-session" class="font-semibold text-indigo-400">Dad - Day 1</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Audio Synthesis Engine (No external sound files required) -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'set-complete') {
+                    // Quick satisfying high chime
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
+                    osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.15); // E6
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.25);
+                } else if (type === 'timer-finished') {
+                    // Alarm siren double beep
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.15); // E5
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.35);
+                } else if (type === 'workout-done') {
+                    // Fanfare
+                    osc.type = 'sine';
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // C Major Chord
+                    notes.forEach((freq, idx) => {
+                        const individualOsc = audioCtx.createOscillator();
+                        const individualGain = audioCtx.createGain();
+                        individualOsc.connect(individualGain);
+                        individualGain.connect(audioCtx.destination);
+                        individualOsc.frequency.value = freq;
+                        individualGain.gain.setValueAtTime(0.05, audioCtx.currentTime + (idx * 0.1));
+                        individualGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5 + (idx * 0.1));
+                        individualOsc.start(audioCtx.currentTime + (idx * 0.1));
+                        individualOsc.stop(audioCtx.currentTime + 0.6 + (idx * 0.1));
+                    });
+                }
+            } catch (e) {
+                console.log('Audio error:', e);
+            }
+        }
+    </script>
+
+    <!-- Firebase SDK Imports & Real-Time Setup -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration Setup
+        let app, auth, db, appId;
+        let firebaseEnabled = false;
+        let currentUser = null;
+        let firestoreUnsubscribe = null;
+
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                firebaseEnabled = true;
+            }
+        } catch (e) {
+            console.error("Firebase initialization failed:", e);
+        }
+
+        // Exercise Data Storage
+        const workouts = {
+            dad: {
+                title: "Dad's Spine Shield & Push",
+                1: [
+                    {
+                        name: "Dumbbell Bench Press",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "8–12 reps",
+                        muscles: "Pectoralis Major (Chest), Anterior Deltoids, Triceps",
+                        benefit: "Chest power with complete spinal stabilization against the bench surface.",
+                        tips: "Plant your feet firmly. Drive through the heels to engage the pelvis and keep the lower back stable.",
+                        imageUrl: "",
+                        svgClass: "anim-lift",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="45" x2="80" y2="45" stroke="#475569" stroke-width="4"/>
+                            <line x1="25" y1="45" x2="25" y2="55" stroke="#475569" stroke-width="3"/>
+                            <line x1="75" y1="45" x2="75" y2="55" stroke="#475569" stroke-width="3"/>
+                            <rect x="30" y="38" width="40" height="7" rx="3" fill="#334155"/>
+                            <circle cx="73" cy="35" r="4" fill="#334155"/>
+                            <g class="anim-lift">
+                                <line x1="50" y1="38" x2="50" y2="18" stroke-width="2.5"/>
+                                <rect x="42" y="14" width="16" height="4" rx="1" fill="currentColor"/>
+                                <circle cx="41" cy="16" r="3" fill="currentColor"/>
+                                <circle cx="59" cy="16" r="3" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Kettlebell Goblet Squat",
+                        type: "kb",
+                        setsCount: 3,
+                        reps: "10–12 reps",
+                        muscles: "Quadriceps, Glutes, Transverse Abdominis (Core)",
+                        benefit: "Front-loaded weight forces deep core bracing to protect the lower spine.",
+                        tips: "Hold kettlebell close to your chest. Keep your torso tall, and push your knees out as you drop.",
+                        imageUrl: "",
+                        svgClass: "anim-squat",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="60" x2="85" y2="60" stroke="#475569" stroke-width="2"/>
+                            <g class="anim-squat">
+                                <circle cx="50" cy="18" r="4" fill="#334155"/>
+                                <path d="M50,22 L50,38 L42,50 L35,58" stroke-width="2.5"/>
+                                <path d="M50,38 L58,50 L65,58" stroke-width="2.5"/>
+                                <rect x="44" y="26" width="12" height="10" rx="2" fill="currentColor"/>
+                                <path d="M47,26 L47,23 L53,23 L53,26" stroke-width="1.5"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Seated DB Overhead Shoulder Press",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "8–10 reps",
+                        muscles: "Anterior & Lateral Deltoids, Triceps",
+                        benefit: "Seated posture locks the pelvis, stopping spinal hyper-extension or sway.",
+                        tips: "Press your back flat against the bench pad. Avoid flaring your ribs upward.",
+                        imageUrl: "",
+                        svgClass: "anim-lift",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="45" y1="20" x2="45" y2="55" stroke="#475569" stroke-width="4"/>
+                            <line x1="35" y1="55" x2="65" y2="55" stroke="#475569" stroke-width="4"/>
+                            <circle cx="52" cy="22" r="4" fill="#334155"/>
+                            <line x1="52" y1="26" x2="52" y2="48" stroke-width="2.5"/>
+                            <g class="anim-lift">
+                                <path d="M52,32 L64,24 L64,12" stroke-width="2"/>
+                                <circle cx="64" cy="10" r="3" fill="currentColor"/>
+                                <line x1="59" y1="10" x2="69" y2="10" stroke-width="2"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Kettlebell Suitcase Carry",
+                        type: "kb",
+                        setsCount: 3,
+                        reps: "30s Hold/Walk (Per Side)",
+                        muscles: "Obliques, Quadratus Lumborum, Forearms/Grip",
+                        benefit: "Builds absolute lateral core stability. Perfect dynamic posture correction.",
+                        tips: "Stay perfectly vertical. Do not allow the heavy weight to tilt your shoulders or spine.",
+                        imageUrl: "",
+                        svgClass: "",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="60" x2="80" y2="60" stroke="#475569" stroke-dasharray="3,3"/>
+                            <circle cx="50" cy="18" r="4" fill="#334155"/>
+                            <line x1="50" y1="22" x2="50" y2="45" stroke-width="3"/>
+                            <line x1="50" y1="45" x2="44" y2="58" stroke-width="2.5"/>
+                            <line x1="50" y1="45" x2="54" y2="58" stroke-width="2.5"/>
+                            <line x1="50" y1="26" x2="60" y2="38" stroke-width="2"/>
+                            <rect x="56" y="38" width="8" height="8" rx="1.5" fill="currentColor"/>
+                            <path d="M58,38 L58,35 L62,35 L62,38" stroke-width="1.5"/>
+                        </svg>`
+                    }
+                ],
+                2: [
+                    {
+                        name: "Three-Point Dumbbell Row",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "8–12 reps (Per Side)",
+                        muscles: "Latissimus Dorsi, Rhomboids, Middle Trapezius",
+                        benefit: "Supporting yourself on the bench removes all compressive shear force from your back.",
+                        tips: "Keep your spine flat like a tabletop. Row the weight directly toward your pocket.",
+                        imageUrl: "",
+                        svgClass: "anim-row",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="45" x2="80" y2="45" stroke="#475569" stroke-width="3"/>
+                            <line x1="30" y1="45" x2="30" y2="55" stroke="#475569" stroke-width="2"/>
+                            <line x1="70" y1="45" x2="70" y2="55" stroke="#475569" stroke-width="2"/>
+                            <line x1="40" y1="35" x2="75" y2="35" stroke-width="4" stroke="#334155"/>
+                            <circle cx="78" cy="31" r="3.5" fill="#334155"/>
+                            <path d="M40,35 L40,45" stroke-width="3" stroke="#334155"/>
+                            <g class="anim-row">
+                                <line x1="60" y1="35" x2="57" y2="22" stroke-width="2"/>
+                                <circle cx="56" cy="20" r="3.5" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Kettlebell Romanian Deadlifts (RDLs)",
+                        type: "kb",
+                        setsCount: 3,
+                        reps: "10–12 reps",
+                        muscles: "Hamstrings, Gluteus Maximus, Lower Back Stabilizers",
+                        benefit: "Teaches hip hinging so your pelvis carries weight instead of your lumbar vertebrae.",
+                        tips: "Hinge backwards like pushing a door closed with your hips. Keep your back completely flat.",
+                        imageUrl: "",
+                        svgClass: "anim-hinge",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="60" x2="80" y2="60" stroke="#475569" stroke-width="2"/>
+                            <g class="anim-hinge">
+                                <circle cx="45" cy="20" r="4" fill="#334155"/>
+                                <line x1="45" y1="24" x2="30" y2="45" stroke-width="3" stroke="#334155"/>
+                                <line x1="30" y1="45" x2="35" y2="55" stroke-width="2"/>
+                                <rect x="31" y="55" width="8" height="6" rx="1.5" fill="currentColor"/>
+                            </g>
+                            <line x1="30" y1="45" x2="45" y2="45" stroke-width="2.5" stroke="#334155"/>
+                            <line x1="45" y1="45" x2="45" y2="60" stroke-width="3" stroke="#334155"/>
+                        </svg>`
+                    },
+                    {
+                        name: "Incline Chest-Supported Row",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "10–12 reps",
+                        muscles: "Rhomboids, Trapezius, Rear Delts",
+                        benefit: "Resting your chest against an incline bench means zero lower back gravity load.",
+                        tips: "Set bench to 30-45°. Retract shoulder blades together at the peak of the row.",
+                        imageUrl: "",
+                        svgClass: "anim-row",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="30" y1="50" x2="70" y2="20" stroke="#475569" stroke-width="4"/>
+                            <rect x="38" y="23" width="30" height="6" rx="2" transform="rotate(-36 53 26)" fill="#334155"/>
+                            <circle cx="68" cy="19" r="3.5" fill="#334155"/>
+                            <g class="anim-row">
+                                <line x1="52" y1="28" x2="46" y2="15" stroke-width="2.5"/>
+                                <circle cx="44" cy="13" r="3" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Plank Hold",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "30–45s Hold",
+                        muscles: "Rectus Abdominis, Transverse Abdominis, Glutes",
+                        benefit: "Trains anti-extension. Teaches muscles to stop the lower back from dipping down.",
+                        tips: "Squeeze your butt and core hard. Do not let your hips sag toward the floor.",
+                        imageUrl: "",
+                        svgClass: "anim-plank",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="45" x2="85" y2="45" stroke="#475569" stroke-width="2"/>
+                            <g class="anim-plank">
+                                <circle cx="75" cy="29" r="4" fill="#334155"/>
+                                <line x1="75" y1="33" x2="25" y2="35" stroke-width="4" stroke="#334155"/>
+                                <line x1="70" y1="33" x2="70" y2="45" stroke-width="3" stroke="#475569"/>
+                                <line x1="25" y1="35" x2="25" y2="45" stroke-width="3" stroke="#475569"/>
+                            </g>
+                        </svg>`
+                    }
+                ],
+                3: [
+                    {
+                        name: "Dumbbell Incline Bench Press",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "8–12 reps",
+                        muscles: "Upper Chest, Front Shoulders, Triceps",
+                        benefit: "Incline changes load trajectory, safely emphasizing chest development.",
+                        tips: "Keep your feet flat on the ground and drive your shoulders down into the bench.",
+                        imageUrl: "",
+                        svgClass: "anim-lift",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="25" y1="45" x2="75" y2="25" stroke="#475569" stroke-width="4"/>
+                            <rect x="35" y="27" width="35" height="7" rx="2" transform="rotate(-21.8 52.5 30.5)" fill="#334155"/>
+                            <circle cx="72" cy="22" r="4" fill="#334155"/>
+                            <g class="anim-lift">
+                                <line x1="52" y1="30" x2="52" y2="10" stroke-width="2.5"/>
+                                <circle cx="52" cy="7" r="3.5" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Kettlebell Single-Leg RDL",
+                        type: "kb",
+                        setsCount: 3,
+                        reps: "8–10 reps (Per Leg)",
+                        muscles: "Glutes, Hamstrings, Pelvic Stabilizers",
+                        benefit: "Corrects unilateral hip and glute strength discrepancies which trigger spinal curves.",
+                        tips: "Hinge backwards with your hips. Your rear leg should lift in a straight line with your torso.",
+                        imageUrl: "",
+                        svgClass: "anim-hinge",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="60" x2="80" y2="60" stroke="#475569" stroke-width="2"/>
+                            <g class="anim-hinge">
+                                <circle cx="45" cy="20" r="4" fill="#334155"/>
+                                <line x1="45" y1="24" x2="25" y2="35" stroke-width="3" stroke="#334155"/>
+                                <line x1="25" y1="35" x2="10" y2="35" stroke-width="2.5" stroke="#334155"/>
+                                <line x1="25" y1="35" x2="25" y2="48" stroke-width="2"/>
+                                <rect x="21" y="48" width="8" height="6" rx="1.5" fill="currentColor"/>
+                            </g>
+                            <line x1="25" y1="35" x2="35" y2="60" stroke-width="3" stroke="#334155"/>
+                        </svg>`
+                    },
+                    {
+                        name: "Seated DB Bicep Curl to Press",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "10 reps",
+                        muscles: "Biceps, Anterior Deltoids, Rotator Cuff",
+                        benefit: "Excellent combination lift to maximize upper body volume efficiently.",
+                        tips: "Perform sitting straight on the bench to prevent lumbar hyper-extension.",
+                        imageUrl: "",
+                        svgClass: "anim-lift",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="40" y1="50" x2="70" y2="50" stroke="#475569" stroke-width="3"/>
+                            <circle cx="55" cy="20" r="4" fill="#334155"/>
+                            <line x1="55" y1="24" x2="55" y2="45" stroke-width="3"/>
+                            <g class="anim-lift">
+                                <line x1="55" y1="28" x2="68" y2="15" stroke-width="2"/>
+                                <circle cx="68" cy="12" r="3" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Bird-Dog Pose",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "10 reps (Per Side - Slow)",
+                        muscles: "Erector Spinae, Glutes, Deep Core Vertebrae Stabilizers",
+                        benefit: "The absolute gold standard for lower back core rehab and alignment stability.",
+                        tips: "Do not arch your back upward. Reach forward and backward to grow as long as possible.",
+                        imageUrl: "",
+                        svgClass: "",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-indigo-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="45" x2="85" y2="45" stroke="#475569" stroke-width="2"/>
+                            <circle cx="35" cy="23" r="3.5" fill="#334155"/>
+                            <line x1="35" y1="27" x2="65" y2="27" stroke-width="3.5" stroke="#334155"/>
+                            <line x1="45" y1="27" x2="45" y2="45" stroke-width="2.5" stroke="#475569"/>
+                            <line x1="60" y1="27" x2="60" y2="45" stroke-width="2.5" stroke="#475569"/>
+                            <line x1="35" y1="27" x2="20" y2="27" stroke-width="2.5" stroke="currentColor"/>
+                            <line x1="65" y1="27" x2="80" y2="27" stroke-width="2.5" stroke="currentColor"/>
+                        </svg>`
+                    }
+                ]
+            },
+            son: {
+                title: "Son's Coordination & Stability",
+                1: [
+                    {
+                        name: "Incline Push-Ups",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "8–12 reps",
+                        muscles: "Chest, Triceps, Anterior Shoulders, Core Plank",
+                        benefit: "Using the bench reduces bodyweight load, letting him master perfect shoulder and core posture.",
+                        tips: "Keep your whole body as straight as a steel board. Squeeze your tummy so your hips do not sag.",
+                        imageUrl: "",
+                        svgClass: "anim-lift",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="65" y1="35" x2="65" y2="55" stroke="#475569" stroke-width="4"/>
+                            <line x1="55" y1="35" x2="75" y2="35" stroke="#475569" stroke-width="3"/>
+                            <g class="anim-lift">
+                                <circle cx="50" cy="24" r="4" fill="#334155"/>
+                                <line x1="50" y1="28" x2="20" y2="45" stroke-width="3.5" stroke="#334155"/>
+                                <line x1="45" y1="30" x2="55" y2="35" stroke-width="2"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Bodyweight Goblet Squat",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "10–12 reps",
+                        muscles: "Quadriceps, Glutes, Core Balance",
+                        benefit: "Teaches fundamental hip hinges and tracking knees in line with ankles.",
+                        tips: "Pretend you are sitting back into a low chair. Keep your chest high and eyes forward.",
+                        imageUrl: "",
+                        svgClass: "anim-squat",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="60" x2="85" y2="60" stroke="#475569" stroke-width="2"/>
+                            <g class="anim-squat">
+                                <circle cx="50" cy="18" r="4" fill="#334155"/>
+                                <path d="M50,22 L50,38 L42,50 L35,58" stroke-width="2.5"/>
+                                <path d="M50,38 L58,50 L65,58" stroke-width="2.5"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Dumbbell Shadow Boxing",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "30s Hold/Punch (Ultra Light)",
+                        muscles: "Shoulder Endurance, Rotation Core, Eye-Hand Coordination",
+                        benefit: "Builds athletic stance and cross-body motor tracking control.",
+                        tips: "Use very small weights (1-3 lbs) or just dynamic fists. Move slow, punch straight, and stay balanced.",
+                        imageUrl: "",
+                        svgClass: "anim-row",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="55" x2="80" y2="55" stroke="#475569" stroke-width="2"/>
+                            <circle cx="45" cy="18" r="4" fill="#334155"/>
+                            <line x1="45" y1="22" x2="45" y2="40" stroke-width="3"/>
+                            <line x1="45" y1="40" x2="38" y2="55" stroke-width="2"/>
+                            <line x1="45" y1="40" x2="52" y2="55" stroke-width="2"/>
+                            <g class="anim-row">
+                                <line x1="45" y1="26" x2="68" y2="24" stroke-width="2"/>
+                                <circle cx="70" cy="24" r="2.5" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Bear Crawls",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "30s Dynamic Walk",
+                        muscles: "Shoulder Girdle, Obliques, Quad Stamina, Multi-limb Coordination",
+                        benefit: "Amazing motor coordination patterns linking brain hemispheres.",
+                        tips: "Keep your knees floating just an inch above the floor. Keep your back flat like a table.",
+                        imageUrl: "",
+                        svgClass: "anim-plank",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="48" x2="85" y2="48" stroke="#475569" stroke-width="2"/>
+                            <g class="anim-plank">
+                                <circle cx="30" cy="26" r="3.5" fill="#334155"/>
+                                <line x1="30" y1="30" x2="65" y2="30" stroke-width="3.5"/>
+                                <path d="M40,30 L40,40 L35,48" stroke-width="2.5"/>
+                                <path d="M60,30 L60,40 L55,48" stroke-width="2.5"/>
+                            </g>
+                        </svg>`
+                    }
+                ],
+                2: [
+                    {
+                        name: "Three-Point DB Row (Light)",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "10 reps (Per Side)",
+                        muscles: "Upper Back, Lats, Biceps",
+                        benefit: "Fosters supported posture control using the training bench.",
+                        tips: "Squeeze your shoulder blade backward at the top. Let's make it match Dad's exact form!",
+                        imageUrl: "",
+                        svgClass: "anim-row",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="45" x2="80" y2="45" stroke="#475569" stroke-width="3"/>
+                            <line x1="30" y1="45" x2="30" y2="55" stroke="#475569" stroke-width="2"/>
+                            <line x1="70" y1="45" x2="70" y2="55" stroke="#475569" stroke-width="2"/>
+                            <line x1="40" y1="35" x2="75" y2="35" stroke-width="4" stroke="#334155"/>
+                            <circle cx="78" cy="31" r="3.5" fill="#334155"/>
+                            <path d="M40,35 L40,45" stroke-width="3" stroke="#334155"/>
+                            <g class="anim-row">
+                                <line x1="60" y1="35" x2="57" y2="22" stroke-width="2"/>
+                                <circle cx="56" cy="20" r="3.5" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Bodyweight Hip Thrusts (Bench)",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "12 reps",
+                        muscles: "Glutes, Hamstrings, Core Bracing",
+                        benefit: "Teaches back-body activation with zero load on the spine.",
+                        tips: "Squeeze your bottom at the top of the lift, making your belly flat like a bridge.",
+                        imageUrl: "",
+                        svgClass: "anim-lift",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="40" x2="40" y2="40" stroke="#475569" stroke-width="4"/>
+                            <line x1="20" y1="40" x2="20" y2="55" stroke="#475569" stroke-width="3"/>
+                            <g class="anim-lift">
+                                <circle cx="35" cy="31" r="3.5" fill="#334155"/>
+                                <line x1="35" y1="35" x2="70" y2="35" stroke-width="4" stroke="#334155"/>
+                                <line x1="70" y1="35" x2="70" y2="55" stroke-width="2.5"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Superman Holds",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "20–30s Hold",
+                        muscles: "Lower & Upper Erector Spinae, Glutes, Posterior Shoulders",
+                        benefit: "Builds great upright posture. Safe bodyweight posterior chain work.",
+                        tips: "Pretend you are flying over a city! Lift your chest and knees slightly off the carpet.",
+                        imageUrl: "",
+                        svgClass: "anim-plank",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="48" x2="85" y2="48" stroke="#475569" stroke-width="1.5"/>
+                            <g class="anim-plank">
+                                <line x1="30" y1="36" x2="70" y2="36" stroke-width="4" stroke="#334155"/>
+                                <circle cx="74" cy="33" r="3" fill="#334155"/>
+                                <path d="M70,36 L85,30" stroke-width="2.5"/>
+                                <path d="M30,36 L15,30" stroke-width="2.5"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Single-Leg Balance Matrix",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "30s Hold (Per Leg)",
+                        muscles: "Ankle Stabilizers, Knee & Pelvis Control",
+                        benefit: "Builds structural stability in knees and hips. Prevents side-to-side pelvic tilts.",
+                        tips: "Balance on one foot. Slowly touch your other foot forward, side, and back like a compass.",
+                        imageUrl: "",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="20" y1="60" x2="80" y2="60" stroke="#475569" stroke-width="2"/>
+                            <circle cx="50" cy="18" r="4" fill="#334155"/>
+                            <line x1="50" y1="22" x2="50" y2="42" stroke-width="3"/>
+                            <line x1="50" y1="42" x2="50" y2="60" stroke-width="3"/>
+                            <path d="M50,42 L62,48 L62,56" stroke-width="2"/>
+                        </svg>`
+                    }
+                ],
+                3: [
+                    {
+                        name: "Dumbbell Floor Press",
+                        type: "db",
+                        setsCount: 3,
+                        reps: "10–12 reps",
+                        muscles: "Pectoralis Major, Anterior Delts, Triceps",
+                        benefit: "Floor restricts elbow hyper-extension, providing built-in shoulder joint protection.",
+                        tips: "Keep your elbows close to your ribs, not flared wide like an airplane.",
+                        imageUrl: "",
+                        svgClass: "anim-lift",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="50" x2="85" y2="50" stroke="#475569" stroke-width="3"/>
+                            <rect x="30" y="45" width="40" height="5" rx="1.5" fill="#334155"/>
+                            <circle cx="73" cy="41" r="3.5" fill="#334155"/>
+                            <g class="anim-lift">
+                                <line x1="50" y1="45" x2="50" y2="25" stroke-width="2.5"/>
+                                <circle cx="50" cy="22" r="3" fill="currentColor"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Bodyweight Reverse Lunges",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "8 reps (Per Leg)",
+                        muscles: "Quads, Hamstrings, Glutes, Balance",
+                        benefit: "Stepping backward is much safer on growing knee joints than forward stepping.",
+                        tips: "Step back far enough so your front knee doesn't slide past your front toes.",
+                        imageUrl: "",
+                        svgClass: "anim-squat",
+                        svg: `<svg viewBox="0 0 100 65" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="60" x2="85" y2="60" stroke="#475569" stroke-width="2"/>
+                            <g class="anim-squat">
+                                <circle cx="45" cy="18" r="4" fill="#334155"/>
+                                <line x1="45" y1="22" x2="45" y2="38" stroke-width="3"/>
+                                <path d="M45,38 L55,42 L55,60" stroke-width="2.5"/>
+                                <path d="M45,38 L30,48 L22,58" stroke-width="2"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "\"Wurmple\" Crawl (Inchworms)",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "6–8 reps",
+                        muscles: "Hamstring Flexibility, Core Plank Stability, Shoulder Joint Strength",
+                        benefit: "Teaches eccentric core control and shoulder tracking stability.",
+                        tips: "Touch the floor, walk your hands all the way out like a plank, then step your feet in like a worm!",
+                        imageUrl: "",
+                        svgClass: "anim-plank",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <g class="anim-plank">
+                                <path d="M25,45 L35,25 L55,25 L65,45" stroke-width="3" stroke="#334155"/>
+                                <circle cx="45" cy="20" r="3" fill="#334155"/>
+                            </g>
+                        </svg>`
+                    },
+                    {
+                        name: "Bird-Dog Pose (Matching Dad)",
+                        type: "body",
+                        setsCount: 3,
+                        reps: "10 reps total",
+                        muscles: "Spinal Extensors, Glutes, Diagonal Core Control",
+                        benefit: "Synchronized stabilization training alongside Dad.",
+                        tips: "Point your fingers forward and kick your heel directly backward. Keep your body steady.",
+                        imageUrl: "",
+                        svgClass: "",
+                        svg: `<svg viewBox="0 0 100 60" class="w-full h-full text-orange-400" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round">
+                            <line x1="15" y1="45" x2="85" y2="45" stroke="#475569" stroke-width="2"/>
+                            <circle cx="35" cy="23" r="3.5" fill="#334155"/>
+                            <line x1="35" y1="27" x2="65" y2="27" stroke-width="3.5" stroke="#334155"/>
+                            <line x1="45" y1="27" x2="45" y2="45" stroke-width="2.5" stroke="#475569"/>
+                            <line x1="60" y1="27" x2="60" y2="45" stroke-width="2.5" stroke="#475569"/>
+                            <line x1="35" y1="27" x2="20" y2="27" stroke-width="2.5" stroke="currentColor"/>
+                            <line x1="65" y1="27" x2="80" y2="27" stroke-width="2.5" stroke="currentColor"/>
+                        </svg>`
+                    }
+                ]
+            }
+        };
+
+        // Application State
+        let state = {
+            profile: 'dad',
+            day: 1,
+            weights: {
+                dad: { db: 25, kb: 35 },
+                son: { db: 5, kb: 10 }
+            },
+            completedSets: {}, // Format: { "profile_day_exerciseIndex_setIndex": true }
+            customImages: {},  // Format: { "profile_day_exerciseIndex": "url" }
+            syncCode: ""
+        };
+
+        // DOM Elements
+        const btnProfileDad = document.getElementById('btn-profile-dad');
+        const btnProfileSon = document.getElementById('btn-profile-son');
+        const heroBanner = document.getElementById('hero-banner');
+        const badgeRole = document.getElementById('badge-role');
+        const heroTitle = document.getElementById('hero-title');
+        const heroSubtitle = document.getElementById('hero-subtitle');
+        const progressCircle = document.getElementById('progress-circle');
+        const progressText = document.getElementById('progress-text');
+        const weightSettingsTitle = document.getElementById('weight-settings-title');
+        const inputDbWeight = document.getElementById('input-db-weight');
+        const inputKbWeight = document.getElementById('input-kb-weight');
+        const weightSettingsContent = document.getElementById('weight-settings-content');
+        const arrowIcon = document.getElementById('arrow-icon');
+        const exercisesList = document.getElementById('exercises-list');
+        const footerSession = document.getElementById('footer-session');
+
+        const headerSyncStatus = document.getElementById('header-sync-status');
+        const displaySyncCode = document.getElementById('display-sync-code');
+        const inputSyncCode = document.getElementById('input-sync-code');
+
+        // Initial Load
+        window.onload = function() {
+            loadLocalState();
+            initializeSyncSession();
+            setProfile(state.profile);
+            selectDay(state.day);
+            calculateSuggestedWeights();
+        };
+
+        // Load local fallback state from localStorage
+        function loadLocalState() {
+            const saved = localStorage.getItem('ironbond_state');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                    if (!state.customImages) state.customImages = {};
+                    if (!state.completedSets) state.completedSets = {};
+                } catch(e) {
+                    console.log("Failed to load local state, using defaults.");
+                }
+            }
+        }
+
+        // Save backup to localStorage
+        function saveLocalBackup() {
+            localStorage.setItem('ironbond_state', JSON.stringify(state));
+        }
+
+        // Firestore Setup & Real-Time Syncing (RULE 1 & 3 Compliance)
+        async function initializeSyncSession() {
+            // Generate standard session code if none loaded
+            if (!state.syncCode) {
+                state.syncCode = "BOND-" + Math.floor(1000 + Math.random() * 9000);
+            }
+            displaySyncCode.innerText = state.syncCode;
+
+            if (!firebaseEnabled) {
+                headerSyncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> offline mode`;
+                return;
+            }
+
+            headerSyncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> connecting...`;
+
+            // Compliance with RULE 3: Auth BEFORE executing queries
+            onAuthStateChanged(auth, async (user) => {
+                currentUser = user;
+                if (user) {
+                    startRealtimeSyncListener();
+                } else {
+                    // Authenticate anonymously first
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch(err) {
+                        console.error("Auth failed:", err);
+                        headerSyncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> sync offline`;
+                    }
+                }
+            });
+        }
+
+        function startRealtimeSyncListener() {
+            if (!firebaseEnabled || !currentUser) return;
+
+            if (firestoreUnsubscribe) {
+                firestoreUnsubscribe();
+            }
+
+            // Compliance with RULE 1: Strict collection and document structure paths
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'workouts', state.syncCode);
+
+            headerSyncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> sync active`;
+
+            firestoreUnsubscribe = onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const cloudData = docSnap.data();
+                    
+                    // Update state from DB safely
+                    state.weights = cloudData.weights || state.weights;
+                    state.completedSets = cloudData.completedSets || {};
+                    state.customImages = cloudData.customImages || {};
+                    
+                    // Sync values with form fields smoothly
+                    inputDbWeight.value = state.weights[state.profile].db;
+                    inputKbWeight.value = state.weights[state.profile].kb;
+
+                    renderExercises();
+                    updateDailyProgress();
+                    updateFooter();
+
+                    headerSyncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> SYNCED: ${state.syncCode}`;
+                } else {
+                    // Document doesn't exist yet, populate with current state
+                    saveStateToFirestore();
+                }
+            }, (error) => {
+                console.error("Firestore live snap failed:", error);
+                headerSyncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> connection interrupted`;
+            });
+        }
+
+        async function saveStateToFirestore() {
+            if (!firebaseEnabled || !currentUser) return;
+            
+            // Compliance with RULE 1
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'workouts', state.syncCode);
+            try {
+                await setDoc(docRef, {
+                    weights: state.weights,
+                    completedSets: state.completedSets,
+                    customImages: state.customImages,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            } catch(e) {
+                console.error("Error updating Firestore sync data:", e);
+            }
+        }
+
+        // Generate custom session code manually
+        function generateNewSyncCode() {
+            const newCode = "BOND-" + Math.floor(1000 + Math.random() * 9000);
+            state.syncCode = newCode;
+            displaySyncCode.innerText = newCode;
+            saveLocalBackup();
+            
+            if (firebaseEnabled && currentUser) {
+                startRealtimeSyncListener();
+            }
+            showToast("New Sync Code!", `PC session assigned: ${newCode}`);
+        }
+
+        // Connect other devices to a session code
+        function connectSyncCode() {
+            const code = inputSyncCode.value.trim().toUpperCase();
+            if (!code) {
+                showToast("Invalid Input", "Please enter a valid sync code.");
+                return;
+            }
+
+            state.syncCode = code;
+            displaySyncCode.innerText = code;
+            saveLocalBackup();
+
+            if (firebaseEnabled && currentUser) {
+                startRealtimeSyncListener();
+                showToast("Connected!", `Linked with cloud session: ${code}`);
+            } else {
+                showToast("Offline Warning", "Visual code saved locally. Syncing will activate when online.");
+            }
+            inputSyncCode.value = "";
+        }
+
+        // Set active user profile
+        function setProfile(profile) {
+            state.profile = profile;
+            saveLocalBackup();
+
+            // Setup profile visuals
+            if (profile === 'dad') {
+                btnProfileDad.className = "px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-1.5 bg-brand-dad text-white shadow-md shadow-indigo-500/15";
+                btnProfileSon.className = "px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-1.5 text-slate-400 hover:text-slate-200";
+                
+                heroBanner.className = "rounded-2xl p-6 bg-gradient-to-r from-indigo-950/40 to-slate-900 border border-indigo-500/20 relative overflow-hidden";
+                badgeRole.className = "px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
+                badgeRole.innerText = "Dad's Spine Shield Dashboard";
+                heroTitle.innerText = "Protect the Back. Build the Upper Body.";
+                heroSubtitle.innerText = "A science-backed 30-minute routine using Dumbbells & Kettlebells. Zero load on critical spinal joints, maximum efficiency on upper body hypertrophy.";
+                progressCircle.setAttribute('class', 'text-indigo-500 transition-all duration-500');
+
+                weightSettingsTitle.innerText = "Configure Dad's Weights";
+                inputDbWeight.value = state.weights.dad.db;
+                inputKbWeight.value = state.weights.dad.kb;
+            } else {
+                btnProfileDad.className = "px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-1.5 text-slate-400 hover:text-slate-200";
+                btnProfileSon.className = "px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-1.5 bg-brand-son text-white shadow-md shadow-orange-500/15";
+                
+                heroBanner.className = "rounded-2xl p-6 bg-gradient-to-r from-orange-950/40 to-slate-900 border border-orange-500/20 relative overflow-hidden";
+                badgeRole.className = "px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded-md bg-orange-500/20 text-orange-300 border border-orange-500/30";
+                badgeRole.innerText = "Son's Athletic Foundation Dashboard";
+                heroTitle.innerText = "Stability, Coordination, and Fun.";
+                heroSubtitle.innerText = "Built to develop bodyweight control, multi-limb balance, and functional strength alongside Dad. Focus on perfect technique!";
+                progressCircle.setAttribute('class', 'text-orange-500 transition-all duration-500');
+
+                weightSettingsTitle.innerText = "Configure Son's Weights";
+                inputDbWeight.value = state.weights.son.db;
+                inputKbWeight.value = state.weights.son.kb;
+            }
+
+            renderDayTabs();
+            renderExercises();
+            updateDailyProgress();
+            updateFooter();
+        }
+
+        // Toggle Weight Settings Accordion
+        let weightSettingsOpen = false;
+        function toggleWeightSettings() {
+            weightSettingsOpen = !weightSettingsOpen;
+            if (weightSettingsOpen) {
+                weightSettingsContent.classList.remove('hidden');
+                arrowIcon.innerText = "▲";
+            } else {
+                weightSettingsContent.classList.add('hidden');
+                arrowIcon.innerText = "▼";
+            }
+        }
+
+        // Initial collapse of weight settings
+        weightSettingsContent.classList.add('hidden');
+
+        // Apply weight values
+        function calculateSuggestedWeights() {
+            const dbVal = parseFloat(inputDbWeight.value) || 0;
+            const kbVal = parseFloat(inputKbWeight.value) || 0;
+
+            state.weights[state.profile].db = dbVal;
+            state.weights[state.profile].kb = kbVal;
+            
+            saveLocalBackup();
+            saveStateToFirestore();
+
+            renderExercises();
+            showToast("Weights Configured!", "Scaled suggestions are computed across all sets.");
+        }
+
+        // Day Selection Logic
+        function selectDay(dayNum) {
+            state.day = dayNum;
+            saveLocalBackup();
+
+            renderDayTabs();
+            renderExercises();
+            updateDailyProgress();
+            updateFooter();
+        }
+
+        // Render localized Day Tabs
+        function renderDayTabs() {
+            const brandColor = state.profile === 'dad' ? 'border-indigo-500 bg-indigo-500/10 text-indigo-300' : 'border-orange-500 bg-orange-500/10 text-orange-300';
+            const defaultColor = 'border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900';
+
+            for (let i = 1; i <= 3; i++) {
+                const btn = document.getElementById(`btn-day-${i}`);
+                if (state.day === i) {
+                    btn.className = `py-3 px-2 rounded-xl border text-center font-bold text-sm md:text-base transition-all duration-300 ${brandColor}`;
+                } else {
+                    btn.className = `py-3 px-2 rounded-xl border text-center font-bold text-sm md:text-base transition-all duration-300 ${defaultColor}`;
+                }
+            }
+
+            // Customize day text depending on profile
+            if (state.profile === 'dad') {
+                document.getElementById('lbl-day-1').innerText = "Push & Stability";
+                document.getElementById('lbl-day-2').innerText = "Pull & Spine Shield";
+                document.getElementById('lbl-day-3').innerText = "Hypertrophy & Hips";
+            } else {
+                document.getElementById('lbl-day-1').innerText = "Coordination & Core";
+                document.getElementById('lbl-day-2').innerText = "Balance & Posterior";
+                document.getElementById('lbl-day-3').innerText = "Agile Core Shield";
+            }
+        }
+
+        // Dynamic Exercise Rendering with Set Tracking & Calculated Weights
+        function renderExercises() {
+            exercisesList.innerHTML = "";
+            const currentWorkoutList = workouts[state.profile][state.day];
+            const baseDb = state.weights[state.profile].db;
+            const baseKb = state.weights[state.profile].kb;
+
+            currentWorkoutList.forEach((ex, exIdx) => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 rounded-2xl p-5 hover:border-slate-700 transition-all duration-300 flex flex-col md:flex-row gap-5";
+
+                // Resolve image to display (either customized in-app, hardcoded in database array, or default fallback SVG)
+                const imageKey = `${state.profile}_${state.day}_${exIdx}`;
+                const customUrl = state.customImages[imageKey] || ex.imageUrl || "";
+
+                let visualHtml = "";
+                const brandBorderClass = state.profile === 'dad' ? 'border-l-4 border-indigo-500' : 'border-l-4 border-orange-500';
+
+                if (customUrl) {
+                    visualHtml = `
+                        <div onclick="openImageModal('${state.profile}', ${state.day}, ${exIdx}, '${ex.name.replace(/'/g, "\\'")}')" class="h-32 w-full relative group rounded-lg overflow-hidden bg-slate-950 flex items-center justify-center border border-slate-800 cursor-pointer">
+                            <img src="${customUrl}" alt="${ex.name}" class="w-full h-full object-contain rounded-lg transition-transform duration-300 group-hover:scale-105" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' viewBox=\\'0 0 100 100\\' fill=\\'none\\' stroke=\\'%23f43f5e\\' stroke-width=\\'2\\'><rect x=\\'10\\' y=\\'30\\' width=\\'80\\' height=\\'40\\' rx=\\'5\\' /><text x=\\'20\\' y=\\'55\\' fill=\\'%2394a3b8\\' font-size=\\'10\\' font-weight=\\'bold\\'>Broken Link</text></svg>';">
+                            <div class="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="text-[10px] font-bold text-white bg-slate-900/90 border border-slate-700 px-2 py-1 rounded shadow">Change Image</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    visualHtml = `
+                        <div onclick="openImageModal('${state.profile}', ${state.day}, ${exIdx}, '${ex.name.replace(/'/g, "\\'")}')" class="h-32 w-full relative group rounded-lg overflow-hidden bg-slate-950/60 flex items-center justify-center cursor-pointer border border-slate-800/50 hover:border-slate-700 transition-all">
+                            ${ex.svg}
+                            <div class="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="text-[10px] font-bold text-white bg-slate-900/90 border border-slate-700 px-2 py-1 rounded shadow">Add Custom Image/GIF</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Generate Set checklist items
+                let setsHtml = "";
+                for (let s = 0; s < ex.setsCount; s++) {
+                    const uniqueKey = `${state.profile}_${state.day}_${exIdx}_${s}`;
+                    const isChecked = state.completedSets[uniqueKey] || false;
+                    
+                    // Suggestion Formula: Set 1 = 70% (warmup), Set 2 = 90% (working), Set 3 = 100% (peak)
+                    let suggestedWeightStr = "Bodyweight";
+                    if (ex.type === "db") {
+                        const multiplier = s === 0 ? 0.7 : s === 1 ? 0.9 : 1.0;
+                        const calculated = Math.round(baseDb * multiplier);
+                        suggestedWeightStr = `${calculated} lbs`;
+                    } else if (ex.type === "kb") {
+                        const multiplier = s === 0 ? 0.7 : s === 1 ? 0.9 : 1.0;
+                        const calculated = Math.round(baseKb * multiplier);
+                        suggestedWeightStr = `${calculated} lbs`;
+                    }
+
+                    const checkBgClass = isChecked 
+                        ? (state.profile === 'dad' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-orange-600 text-white border-orange-600') 
+                        : 'bg-slate-950 text-transparent border-slate-700 hover:border-slate-500';
+
+                    setsHtml += `
+                        <div onclick="toggleSet('${uniqueKey}')" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/50 hover:bg-slate-950 border border-slate-800/80 cursor-pointer transition-all">
+                            <div class="flex items-center gap-3">
+                                <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center font-bold text-xs transition-all ${checkBgClass}">
+                                    ${isChecked ? '✓' : ''}
+                                </div>
+                                <span class="text-sm font-semibold text-slate-300">Set ${s + 1}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">Target: ${ex.reps}</span>
+                                <span class="text-xs font-extrabold block text-slate-100 mt-1">Weight: ${suggestedWeightStr}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <!-- Exercise Left Side Visual -->
+                    <div class="w-full md:w-1/3 flex flex-col justify-between bg-slate-950 rounded-xl p-3 border border-slate-800/60 relative overflow-hidden">
+                        ${visualHtml}
+                        <div class="mt-3">
+                            <span class="text-[10px] uppercase font-bold tracking-widest text-slate-400">Back Shield Factor:</span>
+                            <p class="text-xs font-medium text-emerald-400 mt-0.5">${ex.benefit}</p>
+                        </div>
+                    </div>
+
+                    <!-- Exercise Right Side Info & Checklist -->
+                    <div class="flex-1 flex flex-col justify-between space-y-4 ${brandBorderClass} pl-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="font-extrabold text-xl text-slate-100">${ex.name}</h4>
+                                <span class="text-[11px] font-bold px-2 py-1 rounded bg-slate-800 text-slate-300 uppercase tracking-wider">${ex.type === 'db' ? 'Dumbbells' : ex.type === 'kb' ? 'Kettlebell' : 'Bodyweight'}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1 font-medium"><strong class="text-slate-300">Target Muscles:</strong> ${ex.muscles}</p>
+                            <p class="text-xs text-slate-500 mt-1 italic"><strong class="text-slate-400">Tip:</strong> ${ex.tips}</p>
+                        </div>
+
+                        <!-- Set List -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            ${setsHtml}
+                        </div>
+                    </div>
+                `;
+
+                exercisesList.appendChild(card);
+            });
+        }
+
+        // Toggle Single Set Complete state
+        function toggleSet(setKey) {
+            if (state.completedSets[setKey]) {
+                delete state.completedSets[setKey];
+            } else {
+                state.completedSets[setKey] = true;
+                playSound('set-complete');
+                showToast("Set Logged!", "Awesome technique! Keep breathing and rest 60 seconds.");
+            }
+            saveLocalBackup();
+            saveStateToFirestore();
+            renderExercises();
+            updateDailyProgress();
+        }
+
+        // Render dynamic interactive user stats
+        function updateDailyProgress() {
+            const currentWorkoutList = workouts[state.profile][state.day];
+            let totalSets = 0;
+            let completedSetsCount = 0;
+
+            currentWorkoutList.forEach((ex, exIdx) => {
+                for (let s = 0; s < ex.setsCount; s++) {
+                    totalSets++;
+                    const uniqueKey = `${state.profile}_${state.day}_${exIdx}_${s}`;
+                    if (state.completedSets[uniqueKey]) {
+                        completedSetsCount++;
+                    }
+                }
+            });
+
+            const percent = totalSets > 0 ? Math.round((completedSetsCount / totalSets) * 100) : 0;
+            
+            // Draw circle progress
+            const circumference = 213.6; // 2 * pi * r (34)
+            const offset = circumference - (percent / 100) * circumference;
+            progressCircle.style.strokeDashoffset = offset;
+            progressText.innerText = `${percent}%`;
+
+            if (percent === 100 && completedSetsCount > 0) {
+                playSound('workout-done');
+                showToast("🏆 Workout Complete!", "Outstanding! You and your partner crushed today's routine. Remember to hydrate!", true);
+            }
+        }
+
+        // Configuration Modal variables and functions
+        let activeImageKey = "";
+        
+        function openImageModal(profile, day, exIdx, exName) {
+            activeImageKey = `${profile}_${day}_${exIdx}`;
+            document.getElementById('modal-exercise-name').innerText = exName;
+            
+            const currentWorkoutList = workouts[profile][day];
+            const ex = currentWorkoutList[exIdx];
+            const currentUrl = state.customImages[activeImageKey] || ex.imageUrl || "";
+            
+            document.getElementById('modal-image-input').value = currentUrl;
+            
+            const saveBtn = document.getElementById('modal-save-btn');
+            if (profile === 'dad') {
+                saveBtn.className = "px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all shadow-md shadow-indigo-600/15";
+            } else {
+                saveBtn.className = "px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-semibold transition-all shadow-md shadow-orange-500/15";
+            }
+            
+            document.getElementById('image-modal').classList.remove('hidden');
+        }
+
+        function closeImageModal() {
+            document.getElementById('image-modal').classList.add('hidden');
+        }
+
+        function saveCustomImage() {
+            const urlInput = document.getElementById('modal-image-input').value.trim();
+            if (urlInput) {
+                state.customImages[activeImageKey] = urlInput;
+            } else {
+                delete state.customImages[activeImageKey];
+            }
+            saveLocalBackup();
+            saveStateToFirestore();
+            renderExercises();
+            closeImageModal();
+            showToast("Visual Configured!", "Custom image saved and updated across devices.");
+        }
+
+        function clearCustomImage() {
+            delete state.customImages[activeImageKey];
+            saveLocalBackup();
+            saveStateToFirestore();
+            renderExercises();
+            closeImageModal();
+            showToast("Visual Reset", "Restored the default animated guide skeleton.");
+        }
+
+        // Toggle Sync Panel Accordion
+        let syncPanelOpen = false;
+        const syncSettingsContent = document.getElementById('sync-settings-content');
+        const syncArrowIcon = document.getElementById('sync-arrow-icon');
+        syncSettingsContent.classList.add('hidden'); // init collapsed
+
+        function toggleSyncPanel() {
+            syncPanelOpen = !syncPanelOpen;
+            if (syncPanelOpen) {
+                syncSettingsContent.classList.remove('hidden');
+                syncArrowIcon.innerText = "▲";
+            } else {
+                syncSettingsContent.classList.add('hidden');
+                syncArrowIcon.innerText = "▼";
+            }
+        }
+
+        // Bottom footer tracker setup
+        function updateFooter() {
+            footerSession.innerText = `${state.profile === 'dad' ? 'Dad' : 'Son'} - Day ${state.day} (${state.profile === 'dad' ? 'Push & Spine Shield' : 'Coordination & Stability'})`;
+        }
+
+        // Trigger dynamic Toast Banner
+        function showToast(title, msg, isGrandComplete = false) {
+            const toast = document.getElementById('toast');
+            const toastTitle = document.getElementById('toast-title');
+            const toastMsg = document.getElementById('toast-msg');
+
+            toastTitle.innerText = title;
+            toastMsg.innerText = msg;
+
+            if (isGrandComplete) {
+                toast.className = "fixed bottom-6 right-6 z-50 transform translate-y-12 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border-2 border-emerald-500 text-white rounded-xl px-5 py-3 shadow-2xl flex items-center gap-3";
+            } else {
+                if (state.profile === 'dad') {
+                    toast.className = "fixed bottom-6 right-6 z-50 transform translate-y-12 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border-2 border-indigo-500 text-white rounded-xl px-5 py-3 shadow-2xl flex items-center gap-3";
+                } else {
+                    toast.className = "fixed bottom-6 right-6 z-50 transform translate-y-12 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border-2 border-orange-500 text-white rounded-xl px-5 py-3 shadow-2xl flex items-center gap-3";
+                }
+            }
+
+            toast.classList.remove('translate-y-12', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-12', 'opacity-0');
+            }, 4500);
+        }
+
+        // Standard Utility Hold Timer Logic
+        let timerInterval = null;
+        let timerSeconds = 30;
+        let isTimerRunning = false;
+
+        function setHoldDuration(seconds) {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            document.getElementById('btn-timer-toggle').innerText = "Start";
+            document.getElementById('btn-timer-toggle').className = "px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-sm transition-all shadow-md shadow-emerald-600/10";
+            timerSeconds = seconds;
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+            const s = (timerSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').innerText = `${m}:${s}`;
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                // Pause
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                document.getElementById('btn-timer-toggle').innerText = "Resume";
+                document.getElementById('btn-timer-toggle').className = "px-4 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white rounded-lg font-bold text-sm transition-all shadow-md shadow-yellow-600/10";
+            } else {
+                // Start
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                isTimerRunning = true;
+                document.getElementById('btn-timer-toggle').innerText = "Pause";
+                document.getElementById('btn-timer-toggle').className = "px-4 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg font-bold text-sm transition-all shadow-md shadow-red-600/10";
+
+                timerInterval = setInterval(() => {
+                    if (timerSeconds > 0) {
+                        timerSeconds--;
+                        updateTimerDisplay();
+                    } else {
+                        // Sound warning alarm
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        document.getElementById('btn-timer-toggle').innerText = "Start";
+                        document.getElementById('btn-timer-toggle').className = "px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-sm transition-all shadow-md shadow-emerald-600/10";
+                        playSound('timer-finished');
+                        showToast("⏱️ Hold Time's Up!", "Superb physical discipline. Breathe deep!");
+                        timerSeconds = 30; // reset
+                        updateTimerDisplay();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            document.getElementById('btn-timer-toggle').innerText = "Start";
+            document.getElementById('btn-timer-toggle').className = "px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-sm transition-all shadow-md shadow-emerald-600/10";
+            timerSeconds = 30;
+            updateTimerDisplay();
+        }
+
+        // Attach interface bindings safely to window scope for HTML elements inside Module context
+        window.setProfile = setProfile;
+        window.selectDay = selectDay;
+        window.toggleSet = toggleSet;
+        window.toggleWeightSettings = toggleWeightSettings;
+        window.calculateSuggestedWeights = calculateSuggestedWeights;
+        window.setHoldDuration = setHoldDuration;
+        window.toggleTimer = toggleTimer;
+        window.resetTimer = resetTimer;
+        window.openImageModal = openImageModal;
+        window.closeImageModal = closeImageModal;
+        window.saveCustomImage = saveCustomImage;
+        window.clearCustomImage = clearCustomImage;
+        window.connectSyncCode = connectSyncCode;
+        window.generateNewSyncCode = generateNewSyncCode;
+        window.toggleSyncPanel = toggleSyncPanel;
+    </script>
+</body>
+</html>
